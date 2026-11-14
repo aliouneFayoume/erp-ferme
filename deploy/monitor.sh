@@ -23,3 +23,20 @@ if ! curl -fsS --max-time 10 "$URL" > /dev/null; then
         -d "$URL ne répond pas ($(date -u +%Y-%m-%dT%H:%M:%SZ))." \
         "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
 fi
+
+# Expiration du certificat TLS (incident 2026-11-07 : le certificat a expiré sans alerte claire, le renouvellement automatique
+# échouait depuis des jours). On lit le certificat réellement SERVI (celui que voient les visiteurs), pas le fichier sur disque.
+# Une alerte par jour à partir de 14 jours restants (timer toutes les 2 h : on ne notifie qu'à l'heure 08 UTC), à chaque passage
+# à partir de 3 jours. Une lecture impossible (réseau, openssl) n'alerte pas : le contrôle de santé ci-dessus couvre déjà ce cas.
+FIN_CERT=$(echo | openssl s_client -connect massla.sn:443 -servername massla.sn 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+if [ -n "$FIN_CERT" ]; then
+    JOURS_RESTANTS=$(( ($(date -u -d "$FIN_CERT" +%s) - $(date -u +%s)) / 86400 ))
+    if [ "$JOURS_RESTANTS" -le 3 ] || { [ "$JOURS_RESTANTS" -le 14 ] && [ "$(date -u +%H)" = "08" ]; }; then
+        curl -s \
+            -H "Title: Certificat TLS massla.sn bientôt expiré" \
+            -H "Priority: urgent" \
+            -H "Tags: warning,lock" \
+            -d "Le certificat expire dans $JOURS_RESTANTS jour(s) ($FIN_CERT). Vérifier erp-ferme-renew.service (journalctl -u erp-ferme-renew)." \
+            "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
+    fi
+fi
