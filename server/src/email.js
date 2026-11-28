@@ -206,6 +206,39 @@ async function envoyerNotificationContact({ nom, email: emailVisiteur, whatsapp,
     return data;
 }
 
+// Une ferme vient d'ouvrir son essai gratuit (numéro WhatsApp confirmé, voir notificationsEssai.js). Contrairement au push ntfy
+// (service public, donc sans numéro), cet e-mail porte le numéro et un lien WhatsApp pour écrire à la personne. Toutes les valeurs
+// viennent d'un formulaire public : échappées avant d'entrer dans le HTML, et sans saut de ligne dans l'objet.
+async function envoyerNotificationEssai({ nomFerme, telephone, secteurs = [], source = 'essai', codePartenaire = '' }) {
+    const destinataire = process.env.CONTACT_NOTIFICATION_EMAIL || 'admin@massla.sn';
+    const objet = String(nomFerme || 'Ferme sans nom').replace(/[\r\n]+/g, ' ');
+    return envoyerViaResend({
+        to: destinataire,
+        subject: `Nouvel essai gratuit ouvert — ${objet}`,
+        html: `<p>Une ferme vient d'ouvrir son essai gratuit (numéro WhatsApp confirmé) :</p>
+               <ul>
+                 <li><strong>Ferme :</strong> ${echapperHtml(nomFerme)}</li>
+                 <li><strong>WhatsApp :</strong> ${echapperHtml(telephone)} — <a href="https://wa.me/${encodeURIComponent(String(telephone || '').replace(/\D/g, ''))}">ouvrir la discussion WhatsApp</a></li>
+                 ${secteurs.length ? `<li><strong>Secteur(s) :</strong> ${secteurs.map((s) => echapperHtml(s)).join(', ')}</li>` : ''}
+                 <li><strong>Origine :</strong> ${source === 'demo' ? 'demande de démonstration' : 'essai gratuit'}</li>
+                 ${codePartenaire ? `<li><strong>Code partenaire :</strong> ${echapperHtml(codePartenaire)}</li>` : ''}
+               </ul>
+               <p>Pensez à lui écrire dans les 24 h : c'est là que l'intérêt est le plus fort.</p>`,
+    });
+}
+
+// Pic d'inscriptions : un seul e-mail récapitulatif à la place de N e-mails individuels (voir notificationsEssai.js).
+async function envoyerRecapEssais(nombre) {
+    const destinataire = process.env.CONTACT_NOTIFICATION_EMAIL || 'admin@massla.sn';
+    const n = Number(nombre) || 0;
+    return envoyerViaResend({
+        to: destinataire,
+        subject: `${n} essai${n > 1 ? 's' : ''} gratuit${n > 1 ? 's' : ''} ouvert${n > 1 ? 's' : ''} (récapitulatif)`,
+        html: `<p>${n} nouvelle${n > 1 ? 's' : ''} ferme${n > 1 ? 's' : ''} d'essai ${n > 1 ? 'ont' : 'a'} été ouverte${n > 1 ? 's' : ''} pendant un pic d'inscriptions, regroupée${n > 1 ? 's' : ''} pour ne pas surcharger votre boîte.</p>
+               <p>Le détail (nom, numéro WhatsApp, origine) est dans Support plateforme, ou dans Supabase avec la requête sur les fermes récentes.</p>`,
+    });
+}
+
 // Nouvel avis en attente (routes/avis.js) : notifie l'équipe avec un lien d'approbation en un
 // clic, même pattern que envoyerEmailVerification (jeton en clair dans le lien, seul son hash est
 // stocké côté serveur) — évite d'avoir à se connecter à la vue Support plateforme pour un simple
@@ -252,4 +285,4 @@ async function envoyerNotificationAvis({ nom, nomFerme, note, commentaire, token
     return data;
 }
 
-module.exports = { envoyerEmailVerification, envoyerEmailReinitialisation, envoyerEmailMotDePasseModifie, envoyerEmailRappelSaas, envoyerNotificationContact, envoyerNotificationAvis, estConfigure };
+module.exports = { envoyerEmailVerification, envoyerEmailReinitialisation, envoyerEmailMotDePasseModifie, envoyerEmailRappelSaas, envoyerNotificationContact, envoyerNotificationAvis, envoyerNotificationEssai, envoyerRecapEssais, estConfigure };

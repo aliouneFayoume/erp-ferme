@@ -9,6 +9,7 @@ const { normaliserTelephone } = require('../validation');
 const { creerFermeEssai, filiereValide } = require('../creerFermeEssai');
 const { modeOstreiculture } = require('../ostreiculture');
 const { normaliserCodePartenaire, trouverPartenaireActif, MESSAGE_CODE_INCONNU } = require('../partenaires');
+const { notifierNouvelEssai } = require('../notificationsEssai');
 const {
     MAX_TENTATIVES_CODE,
     DELAI_RENVOI_SECONDES,
@@ -219,8 +220,8 @@ module.exports = function essaiRoutes(pool) {
             const r = await queryPreTenant(
                 pool,
                 `SELECT u.id, u.nom_complet, u.email, u.telephone, u.secteur_id, u.tenant_id, u.actif, u.token_version,
-                        u.login_code_hash, u.login_code_expire_le, u.mfa_actif,
-                        r.nom AS role_nom, o.nom AS organisation_nom, o.deleted_at AS organisation_supprimee_le
+                        u.login_code_hash, u.login_code_expire_le, u.mfa_actif, u.telephone_verifie,
+                        r.nom AS role_nom, o.nom AS organisation_nom, o.code_partenaire_saisi, o.deleted_at AS organisation_supprimee_le
                  FROM utilisateurs u JOIN roles r ON r.id = u.role_id LEFT JOIN organisations o ON o.id = u.tenant_id
                  WHERE u.telephone = $1 AND u.deleted_at IS NULL`,
                 [telephone]
@@ -258,7 +259,7 @@ module.exports = function essaiRoutes(pool) {
             }
 
             await attachTenantConnection(req, res, pool, user.tenant_id);
-            const abonnement = await req.db.query(`SELECT actif FROM organisation_abonnement_saas WHERE tenant_id = $1`, [user.tenant_id]);
+            const abonnement = await req.db.query(`SELECT actif, source_inscription FROM organisation_abonnement_saas WHERE tenant_id = $1`, [user.tenant_id]);
             if (abonnement.rows.length > 0 && abonnement.rows[0].actif === false) {
                 return res.status(403).json({ erreur: 'Accès suspendu pour cette organisation. Contactez le support.' });
             }
@@ -267,6 +268,25 @@ module.exports = function essaiRoutes(pool) {
                 `UPDATE utilisateurs SET login_code_hash = NULL, login_code_expire_le = NULL, login_code_tentatives = 0, telephone_verifie = TRUE WHERE id = $1`,
                 [user.id]
             );
+
+            // Première confirmation du numéro = une vraie personne vient d'ouvrir son essai : on prévient l'équipe (push + e-mail). Jamais
+            // attendu ni bloquant : notifierNouvelEssai ne rejette pas, et une panne de notification ne doit pas retarder la connexion.
+            if (!user.telephone_verifie) {
+                let secteurs = [];
+                try {
+                    const s = await req.db.query(`SELECT nom FROM secteurs WHERE tenant_id = $1 AND parent_secteur_id IS NULL ORDER BY id LIMIT 3`, [user.tenant_id]);
+                    secteurs = s.rows.map((x) => x.nom);
+                } catch (err) {
+                    console.error('Lecture des secteurs pour la notification en échec :', err);
+                }
+                notifierNouvelEssai({
+                    nomFerme: user.organisation_nom,
+                    telephone: user.telephone,
+                    secteurs,
+                    source: abonnement.rows[0]?.source_inscription || 'essai',
+                    codePartenaire: user.code_partenaire_saisi || '',
+                });
+            }
 
             const token = signToken(user);
             await logAudit(req.db, { req, table: 'utilisateurs', rowId: user.id, action: 'LOGIN', userId: user.id, tenantId: user.tenant_id, details: { methode: 'code_whatsapp' } });
