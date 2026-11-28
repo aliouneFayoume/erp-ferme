@@ -33,7 +33,9 @@ window.Views.dashboard = {
       </div>
 
       ${
-        stats.chiffreAffairesParJour && stats.chiffreAffairesParJour.length >= 2
+        // Le serveur renvoie toujours 14 points (des zéros les jours sans vente) : sans au moins une vente réelle, la courbe serait une
+        // droite à plat sur zéro (axe « 1 FCFA / −1 FCFA ») qui n'apprend rien à un nouveau gérant — on la masque jusqu'à la première vente.
+        stats.chiffreAffairesParJour && stats.chiffreAffairesParJour.length >= 2 && stats.chiffreAffairesParJour.some((p) => Number(p.value) > 0)
           ? `<div class="panel">
               <h2>Chiffre d'affaires — 14 derniers jours</h2>
               <p class="desc">Évolution des commandes facturées (hors annulées).</p>
