@@ -182,6 +182,7 @@ h1 em { font-style: normal; color: var(--dakar-700); }
 .secteur-corps li { display: flex; gap: var(--space-3); }
 .secteur-corps li::before { content: ""; flex: none; width: 20px; height: 20px; margin-top: 2px; background-color: var(--dakar-700); -webkit-mask: var(--i-coche) center / contain no-repeat; mask: var(--i-coche) center / contain no-repeat; }
 .secteur-corps .btn-lien { margin-top: auto; align-self: flex-start; }
+.secteur-note { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); font-style: italic; }
 
 /* ---------- Aviculture : texte + captures de l'application ---------- */
 .duo { display: grid; gap: var(--space-8); align-items: center; }

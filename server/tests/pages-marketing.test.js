@@ -102,7 +102,7 @@ describe('pages marketing générées', () => {
 
         test('titre, sous-titre et deux portes d\'entrée : essai gratuit et démo', () => {
             const html = accueil();
-            expect(html).toContain('Sachez exactement ce que chaque lot de poulets <em>vous rapporte.</em>');
+            expect(html).toContain('Sachez exactement ce que chaque lot, bassin, parcelle ou troupeau <em>vous rapporte.</em>');
             expect(html).toContain('Essayez gratuitement 30 jours, sans carte bancaire.');
             expect(html).toMatch(/data-source="essai"[^>]*>Essayer gratuitement<\/a>/);
             expect(html).toMatch(/data-source="demo"[^>]*>Demander ma démo<\/a>/);
@@ -214,6 +214,23 @@ describe('pages marketing générées', () => {
     test("la page d'accueil renvoie vers chaque secteur et vers les pages légales", () => {
         const html = lire('decouvrir.html');
         PAGES_PUBLIQUES.forEach((nom) => expect(html).toContain(`href="/${nom}"`));
+    });
+
+    // Décision du propriétaire (2026-12-01) : un visiteur de la page d'accueil, quelle que soit sa production, doit s'y
+    // reconnaître. Aucune filière ne passe « en second » : une puce dans l'en-tête et une carte à part entière chacune.
+    test("la page d'accueil traite les quatre filières à égalité (puces du haut de page + une carte chacune)", () => {
+        const html = lire('decouvrir.html');
+        for (const nom of PAGES_SECTEUR) {
+            const puces = html.match(new RegExp(`<a class="puce-secteur" href="/${nom}"`, 'g')) || [];
+            expect(puces).toHaveLength(1);
+            const cartes = html.match(new RegExp(`<article class="secteur-card">(?:(?!</article>)[\\s\\S])*href="/${nom}"`, 'g')) || [];
+            expect(cartes).toHaveLength(1);
+        }
+        expect(html.match(/<article class="secteur-card">/g)).toHaveLength(PAGES_SECTEUR.length);
+        // plus aucune formulation qui range une filière derrière les autres, ni titre centré sur la volaille
+        expect(html).not.toMatch(/Pensé pour l'aviculture et la pisciculture|d'abord pour les fermes avicoles|Maraîchage et élevage : disponibles sur demande|lot de poulets <em>/);
+        // les quatre premières cartes précèdent le reste du contenu (juste après l'en-tête de page)
+        expect(html.indexOf('id="secteurs"')).toBeLessThan(html.indexOf('id="probleme"'));
     });
 
     test('le fichier de validation Google Search Console est présent (le supprimer fait perdre le statut de propriétaire)', () => {

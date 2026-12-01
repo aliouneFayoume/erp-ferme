@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Massla — Logiciel de gestion de ferme avicole et piscicole au Sénégal</title>
-  <meta name="description" content="Massla suit vos lots de poulets, vos stocks et vos encaissements Wave et Orange Money. Relevés même sans réseau. Essai gratuit de 30 jours, sans carte bancaire." />
+  <title>Massla — Logiciel de gestion de ferme au Sénégal : aviculture, pisciculture, maraîchage, élevage</title>
+  <meta name="description" content="Massla suit vos lots, vos bassins, vos cultures et vos animaux, vos stocks et vos encaissements Wave et Orange Money. Relevés même sans réseau. Essai gratuit de 30 jours, sans carte bancaire." />
   <link rel="canonical" href="https://massla.sn/decouvrir" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="fr_SN" />
   <meta property="og:site_name" content="Massla" />
-  <meta property="og:title" content="Massla — Sachez ce que chaque lot de poulets vous rapporte" />
-  <meta property="og:description" content="Suivez vos lots, vos stocks et vos encaissements depuis votre téléphone. Relevés même sans réseau. Essayez gratuitement 30 jours, sans carte bancaire." />
+  <meta property="og:title" content="Massla — Sachez ce que chaque lot, bassin ou parcelle vous rapporte" />
+  <meta property="og:description" content="Aviculture, pisciculture, maraîchage, élevage : suivez vos productions, vos stocks et vos encaissements depuis votre téléphone. Relevés même sans réseau. Essayez gratuitement 30 jours, sans carte bancaire." />
   <meta property="og:url" content="https://massla.sn/decouvrir" />
   <meta property="og:image" content="https://massla.sn/img/og-massla.jpg" />
   <meta property="og:image:width" content="1200" />
@@ -55,7 +55,7 @@
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web, Android, iOS",
       "inLanguage": "fr",
-      "description": "Logiciel de gestion pour fermes avicoles et piscicoles au Sénégal : suivi des lots, stock, encaissements Wave et Orange Money, relances WhatsApp, saisie terrain hors ligne. Maraîchage, élevage, paie, logistique et comptabilité sur demande.",
+      "description": "Logiciel de gestion de ferme au Sénégal — aviculture, pisciculture, maraîchage, élevage : suivi des lots, bassins, cultures et animaux, stock, encaissements Wave et Orange Money, relances WhatsApp, saisie terrain hors ligne. Paie, logistique et comptabilité sur demande.",
       "publisher": {
         "@id": "https://massla.sn/#organisation"
       },
@@ -82,7 +82,7 @@
           "name": "Quel est le meilleur logiciel de gestion pour une ferme au Sénégal ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Le meilleur outil est celui construit pour votre réalité de terrain, pas un logiciel générique importé. Massla est pensé d'abord pour les fermes avicoles et piscicoles sénégalaises, avec paiement mobile local et saisie terrain hors ligne. Le maraîchage et l'élevage sont disponibles sur demande."
+            "text": "Le meilleur outil est celui construit pour votre réalité de terrain, pas un logiciel générique importé. Massla est pensé pour les fermes sénégalaises — aviculture, pisciculture, maraîchage et élevage —, avec paiement mobile local et saisie terrain hors ligne. Le suivi individuel des animaux d'élevage (bovins, ovins, caprins) est proposé sur demande."
           }
         },
         {
@@ -175,13 +175,19 @@
   <section class="hero section-claire">
     <div class="wrap">
       <div class="hero-texte">
-        <p class="surtitre">Gestion de ferme avicole au Sénégal</p>
-        <h1>Sachez exactement ce que chaque lot de poulets <em>vous rapporte.</em></h1>
-        <p class="chapeau">Massla suit vos lots, vos stocks et vos encaissements. Vos relevés se saisissent même sans réseau. Essayez gratuitement 30 jours, sans carte bancaire.</p>
+        <p class="surtitre">Gestion de ferme au Sénégal</p>
+        <h1>Sachez exactement ce que chaque lot, bassin, parcelle ou troupeau <em>vous rapporte.</em></h1>
+        <p class="chapeau">Massla suit vos lots, vos bassins, vos cultures et vos animaux, vos stocks et vos encaissements. Vos relevés se saisissent même sans réseau. Essayez gratuitement 30 jours, sans carte bancaire.</p>
         <div class="cta-row" id="hero-cta">
           <a class="btn btn-principal" href="#contact" data-open-contact data-source="essai" data-track="clic_cta_hero_essai">Essayer gratuitement</a>
           <a class="btn btn-contour" href="#contact" data-open-contact data-source="demo" data-track="clic_cta_hero_demo">Demander ma démo</a>
         </div>
+        <ul class="puces-secteurs" aria-label="Vous êtes…">
+          <li><a class="puce-secteur" href="/aviculture" data-track="clic_puce_avicole">Éleveur de volailles</a></li>
+          <li><a class="puce-secteur" href="/pisciculture" data-track="clic_puce_piscicole">Pisciculteur</a></li>
+          <li><a class="puce-secteur" href="/maraichage" data-track="clic_puce_maraicher">Maraîcher</a></li>
+          <li><a class="puce-secteur" href="/elevage" data-track="clic_puce_elevage">Éleveur de bétail</a></li>
+        </ul>
         <p class="ligne-confiance">Utilisé chaque jour sur le terrain par <strong>Ferme Massla</strong>, au Sénégal.</p>
         <p class="aide-whatsapp"><a class="btn-lien" href="https://wa.me/14165266293?text=Bonjour%2C%20j%27ai%20une%20question%20sur%20Massla." target="_blank" rel="noopener" data-track="contact_whatsapp_hero">Questions ? Écrivez-nous sur WhatsApp — réponse vocale acceptée</a></p>
       </div>
@@ -191,38 +197,97 @@
     </div>
   </section>
 
-  <section id="probleme" class="section-blanche">
+  <section id="secteurs" class="section-blanche">
+    <div class="wrap">
+      <p class="surtitre">Vos productions</p>
+      <h2>Aviculture, pisciculture, maraîchage, élevage : Massla suit la vôtre</h2>
+      <p class="intro">Chaque filière a ses propres relevés et ses propres repères. Toutes partagent les mêmes ventes, factures et paiements Wave et Orange Money.</p>
+      <div class="grille grille-4">
+        <article class="secteur-card">
+          <img src="/img/secteur-avicole.webp" width="720" height="411" loading="lazy" decoding="async" alt="Un éleveur consulte son téléphone dans un bâtiment avicole" />
+          <div class="secteur-corps">
+            <h3>Aviculture</h3>
+            <ul>
+              <li>Suivi des lots : mortalité, aliment, pesées, ponte</li>
+              <li>Œufs ramassés, convertis en plateaux au stock</li>
+              <li>Ventes d'œufs et de volailles, encaissement immédiat</li>
+            </ul>
+            <a class="btn-lien" href="/aviculture" data-track="clic_secteur_avicole">Découvrir l'aviculture</a>
+          </div>
+        </article>
+        <article class="secteur-card">
+          <img src="/img/secteur-piscicole.webp" width="720" height="411" loading="lazy" decoding="async" alt="Un pisciculteur remonte son filet dans un bassin" />
+          <div class="secteur-corps">
+            <h3>Pisciculture</h3>
+            <ul>
+              <li>Un lot par bassin : mortalité, aliment, poids, température, pH</li>
+              <li>Déplacement des poissons d'un bassin à l'autre</li>
+              <li>Récoltes et ventes suivies jusqu'au paiement</li>
+            </ul>
+            <a class="btn-lien" href="/pisciculture" data-track="clic_secteur_piscicole">Découvrir la pisciculture</a>
+          </div>
+        </article>
+        <article class="secteur-card">
+          <img src="/img/secteur-maraicher.webp" width="720" height="411" loading="lazy" decoding="async" alt="Une maraîchère récolte des tomates dans son champ" />
+          <div class="secteur-corps">
+            <h3>Maraîchage</h3>
+            <ul>
+              <li>Une culture, un lot : date de récolte prévue et retards signalés</li>
+              <li>Récolte du jour en kilos, engrais et traitements notés</li>
+              <li>Produits frais, prix selon le type de client, ventes jusqu'au paiement</li>
+            </ul>
+            <a class="btn-lien" href="/maraichage" data-track="clic_secteur_maraicher">Découvrir le maraîchage</a>
+          </div>
+        </article>
+        <article class="secteur-card">
+          <img src="/img/secteur-elevage.webp" width="720" height="411" loading="lazy" decoding="async" alt="Un éleveur avec son zébu, ses moutons et ses chèvres" />
+          <div class="secteur-corps">
+            <h3>Élevage</h3>
+            <ul>
+              <li>Une fiche par animal : pesées, vaccinations, traitements</li>
+              <li>Reproduction : date de mise-bas calculée, généalogie</li>
+              <li>Bovins, ovins et caprins, ventes par espèce avec facture</li>
+            </ul>
+            <p class="secteur-note">Suivi du troupeau proposé sur demande.</p>
+            <a class="btn-lien" href="/elevage" data-track="clic_secteur_elevage">Découvrir l'élevage</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="probleme" class="section-claire">
     <div class="wrap">
       <p class="surtitre">Le problème</p>
-      <h2>Aujourd'hui, la plupart des fermes gèrent leurs lots sur un cahier papier.</h2>
-      <p class="intro">Résultat : on ne sait jamais vraiment ce qu'un lot a coûté, ni ce qu'il a rapporté. Les impayés traînent. Les décisions se prennent à l'aveugle.</p>
+      <h2>Aujourd'hui, la plupart des fermes gèrent leurs lots, leurs bassins et leurs récoltes sur un cahier papier.</h2>
+      <p class="intro">Résultat : on ne sait jamais vraiment ce qu'une production a coûté, ni ce qu'elle a rapporté. Les impayés traînent. Les décisions se prennent à l'aveugle.</p>
       <p class="aide-whatsapp"><a class="btn-lien" href="https://wa.me/14165266293?text=Bonjour%2C%20j%27ai%20une%20question%20sur%20Massla." target="_blank" rel="noopener" data-track="contact_whatsapp_probleme">Questions ? Écrivez-nous sur WhatsApp — réponse vocale acceptée</a></p>
     </div>
   </section>
 
-  <section id="comment" class="section-claire">
+  <section id="comment" class="section-blanche">
     <div class="wrap">
       <p class="surtitre">Comment ça marche</p>
-      <h2>Trois étapes pour suivre un lot</h2>
+      <h2>Trois étapes pour suivre votre production</h2>
       <div class="etapes">
-        <div class="etape"><div class="etape-num">01</div><h3>Créez votre lot</h3><p>Poulets, date d'arrivée, nombre de sujets. 2 minutes.</p></div>
-        <div class="etape"><div class="etape-num">02</div><h3>Saisissez chaque jour</h3><p>Mortalité, aliment distribué, pesées. Sans réseau si besoin, ça se synchronise après. Vos ventes s'enregistrent dès que vous avez du réseau.</p></div>
+        <div class="etape"><div class="etape-num">01</div><h3>Créez votre lot</h3><p>Un lot de volailles, un bassin, une culture ou un animal : sa date de démarrage et son effectif. 2 minutes.</p></div>
+        <div class="etape"><div class="etape-num">02</div><h3>Saisissez chaque jour</h3><p>Mortalité, aliment distribué, pesées, récolte ou soins. Sans réseau si besoin, ça se synchronise après. Vos ventes s'enregistrent dès que vous avez du réseau.</p></div>
         <div class="etape"><div class="etape-num">03</div><h3>Voyez le bilan du lot</h3><p>Effectif, aliment consommé, poids moyen et indice de consommation, puis ce que le lot vous a rapporté : vos ventes moins l'aliment, les poussins et vos frais, soit la marge du lot. Vous indiquez le prix de l'aliment et vos frais, et vous choisissez le lot sur chaque vente.</p></div>
       </div>
       <p class="aide-whatsapp"><a class="btn-lien" href="https://wa.me/14165266293?text=Bonjour%2C%20j%27ai%20une%20question%20sur%20Massla." target="_blank" rel="noopener" data-track="contact_whatsapp_comment">Questions ? Écrivez-nous sur WhatsApp — réponse vocale acceptée</a></p>
     </div>
   </section>
 
-  <section id="fonctionnalites" class="section-blanche">
+  <section id="fonctionnalites" class="section-claire">
     <div class="wrap">
       <p class="surtitre">Ce que Massla fait pour vous</p>
       <h2>Tout ce qu'il faut pour ne plus rien perdre de vue</h2>
       <ul class="liste-coches">
-        <li>Lots suivis jour par jour : mortalité, aliment, pesées.</li>
+        <li>Lots, bassins, cultures et animaux suivis jour par jour : mortalité, aliment, pesées, récoltes, soins.</li>
         <li>Encaissements Wave et Orange Money, avec facture PDF pour vos clients.</li>
         <li>Relances WhatsApp automatiques des factures impayées (Pro).</li>
         <li>Stock d'aliment suivi, avec un seuil d'alerte par aliment.</li>
-        <li>Ça marche sans réseau : saisissez vos relevés dans le poulailler, ça se synchronise après.</li>
+        <li>Ça marche sans réseau : saisissez vos relevés dans le poulailler, au bord du bassin ou au champ, ça se synchronise après.</li>
       </ul>
       <div class="cta-row">
         <a class="btn btn-principal" href="#contact" data-open-contact data-source="essai" data-track="clic_cta_fonctionnalites_essai">Essayer gratuitement</a>
@@ -231,26 +296,26 @@
     </div>
   </section>
 
-  <section id="aviculture" class="section-claire">
+  <section id="releve" class="section-blanche">
     <div class="wrap duo">
       <div class="duo-texte">
-        <p class="surtitre">Aviculture</p>
+        <p class="surtitre">Le geste du quotidien</p>
         <h2>Le relevé du jour, directement sur le téléphone</h2>
-        <p class="intro">Mortalité, aliment, poids, œufs : le gérant ou l'employé note la journée dans le poulailler, même sans réseau. Massla met à jour l'effectif et le stock tout seul.</p>
+        <p class="intro">Au poulailler, au bord du bassin, dans la parcelle ou à l'enclos : le gérant ou l'employé note la journée, même sans réseau. Massla met à jour l'effectif et le stock tout seul.</p>
         <ul class="liste-coches">
-          <li>La mortalité est retirée automatiquement de l'effectif du lot</li>
-          <li>L'aliment consommé est déduit du stock d'intrants</li>
-          <li>Les œufs ramassés entrent au stock, convertis en plateaux</li>
-          <li>L'indice de consommation (FCR) se calcule tout seul</li>
+          <li><strong>Aviculture :</strong> la mortalité est retirée de l'effectif, les œufs ramassés entrent au stock en plateaux, l'indice de consommation se calcule tout seul</li>
+          <li><strong>Pisciculture :</strong> mortalité, aliment, poids, température et pH dans le même relevé, l'aliment est déduit du stock</li>
+          <li><strong>Maraîchage :</strong> la récolte du jour en kilos et les intrants utilisés, avec la date de récolte prévue de chaque culture</li>
+          <li><strong>Élevage :</strong> pesées, vaccinations et traitements rangés dans la fiche de chaque animal</li>
         </ul>
         <div class="cta-row">
-          <a class="btn btn-principal" href="#contact" data-open-contact data-source="essai" data-track="clic_cta_aviculture">Essayer gratuitement</a>
+          <a class="btn btn-principal" href="#contact" data-open-contact data-source="essai" data-track="clic_cta_releve">Essayer gratuitement</a>
         </div>
       </div>
       <div class="duo-visuel">
         <figure class="telephone">
           <img src="/img/aviculture-lots.webp" width="375" height="812" loading="lazy" decoding="async" alt="Écran Massla : la carte d'un lot avicole avec son effectif de 500 sujets et le bouton Saisir un relevé" />
-          <figcaption>Le lot, son effectif, un bouton pour saisir la journée</figcaption>
+          <figcaption>Exemple avec un lot de volailles : l'effectif et un bouton pour saisir la journée</figcaption>
         </figure>
         <figure class="telephone">
           <img src="/img/aviculture-releve.webp" width="375" height="812" loading="lazy" decoding="async" alt="Écran Massla : le relevé du jour d'un lot avicole avec la mortalité, l'aliment, le poids et les œufs collectés" />
@@ -278,40 +343,6 @@
           <div class="avis-grid" id="avis-grid" hidden></div>
         </div>
       <p class="aide-whatsapp"><a class="btn-lien" href="https://wa.me/14165266293?text=Bonjour%2C%20j%27ai%20une%20question%20sur%20Massla." target="_blank" rel="noopener" data-track="contact_whatsapp_resultats">Questions ? Écrivez-nous sur WhatsApp — réponse vocale acceptée</a></p>
-    </div>
-  </section>
-
-  <section id="secteurs" class="section-claire">
-    <div class="wrap">
-      <p class="surtitre">Filières</p>
-      <h2>Pensé pour l'aviculture et la pisciculture</h2>
-      <p class="intro">Maraîchage et élevage : disponibles sur demande, avec les mêmes outils — <a class="btn-lien" href="/maraichage">le maraîchage</a> · <a class="btn-lien" href="/elevage">l'élevage</a>.</p>
-      <div class="grille grille-2">
-        <article class="secteur-card">
-          <img src="/img/secteur-avicole.webp" width="720" height="411" loading="lazy" decoding="async" alt="Un éleveur consulte son téléphone dans un bâtiment avicole" />
-          <div class="secteur-corps">
-            <h3>Gestion de ferme avicole</h3>
-            <ul>
-              <li>Suivi des lots, de la mortalité et de la croissance</li>
-              <li>Stock d'aliment et d'intrants en temps réel</li>
-              <li>Ventes d'œufs et de volailles, encaissement immédiat</li>
-            </ul>
-            <a class="btn-lien" href="/aviculture" data-track="clic_secteur_avicole">Découvrir l'aviculture</a>
-          </div>
-        </article>
-        <article class="secteur-card">
-          <img src="/img/secteur-piscicole.webp" width="720" height="411" loading="lazy" decoding="async" alt="Un pisciculteur remonte son filet dans un bassin" />
-          <div class="secteur-corps">
-            <h3>Gestion de ferme piscicole</h3>
-            <ul>
-              <li>Suivi des bassins, densité et rendement par cycle</li>
-              <li>Alimentation et traitements enregistrés au quotidien</li>
-              <li>Récoltes et ventes suivies jusqu'au paiement</li>
-            </ul>
-            <a class="btn-lien" href="/pisciculture" data-track="clic_secteur_piscicole">Découvrir la pisciculture</a>
-          </div>
-        </article>
-      </div>
     </div>
   </section>
 
@@ -373,7 +404,7 @@
       <div class="faq">
         <details name="faq" open>
           <summary>Quel est le meilleur logiciel de gestion pour une ferme au Sénégal ?</summary>
-          <p>Le meilleur outil est celui construit pour votre réalité de terrain, pas un logiciel générique importé. Massla est pensé d'abord pour les fermes avicoles et piscicoles sénégalaises, avec paiement mobile local et saisie terrain hors ligne. Le maraîchage et l'élevage sont disponibles sur demande.</p>
+          <p>Le meilleur outil est celui construit pour votre réalité de terrain, pas un logiciel générique importé. Massla est pensé pour les fermes sénégalaises — aviculture, pisciculture, maraîchage et élevage —, avec paiement mobile local et saisie terrain hors ligne. Le suivi individuel des animaux d'élevage (bovins, ovins, caprins) est proposé sur demande.</p>
         </details>
         <details name="faq">
           <summary>Peut-on utiliser l'application sans connexion internet ?</summary>
