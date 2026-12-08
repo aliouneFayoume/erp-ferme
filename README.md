@@ -122,6 +122,26 @@ contre une base de production déjà peuplée passe par un fichier de migration 
 avant de déployer le code qui dépend de ce nouveau schéma. Voir `server/src/migration-01-fournisseurs.sql`
 pour un exemple.
 
+## Assistant agricole avec un modèle local (LM Studio)
+
+Par défaut l'assistant utilise l'API Claude (`ANTHROPIC_API_KEY`). Pour utiliser un modèle local servi par LM Studio
+(Qwen3.8 27B, Muse Glimmer 30B…), démarrez le serveur local dans LM Studio (onglet *Developer*, *Start Server*), chargez
+le modèle, puis ajoutez dans `server/.env` :
+
+```
+LMSTUDIO_BASE_URL=http://localhost:1234/v1
+LMSTUDIO_MODEL=qwen/qwen3.8-27b
+# Facultatifs
+# LMSTUDIO_REASONING_EFFORT=low
+# LMSTUDIO_MAX_TOKENS=4096
+# LMSTUDIO_TIMEOUT_MS=300000
+# LMSTUDIO_API_KEY=
+```
+
+`LMSTUDIO_MODEL` doit être l'identifiant affiché par LM Studio pour le modèle chargé. Dès que `LMSTUDIO_BASE_URL` est défini,
+il remplace Claude pour l'assistant. LM Studio tourne sur votre PC : un serveur déployé (VPS/Docker) ne peut pas l'atteindre
+sans tunnel ou réseau privé. Les quotas par ferme et global de l'assistant s'appliquent aussi au modèle local.
+
 ## Sécurité
 
 Revue de code appliquée : échappement HTML systématique côté front (protection contre le XSS
