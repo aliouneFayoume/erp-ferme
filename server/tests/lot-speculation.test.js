@@ -83,8 +83,15 @@ describe('écran Production — calculs par spéculation', () => {
     const contexte = { window: { Views: {} } };
     vm.createContext(contexte);
     const source = fs.readFileSync(path.join(__dirname, '..', '..', 'web', 'js', 'views', 'production.js'), 'utf8');
-    vm.runInContext(`${source}\n;window.calculs = { tauxDePonte, semaineDepuisDemarrage, saisitDesOeufs, suitLeFcr, ageEnSemaines };`, contexte);
-    const { tauxDePonte, semaineDepuisDemarrage, saisitDesOeufs, suitLeFcr, ageEnSemaines } = contexte.window.calculs;
+    vm.runInContext(`${source}\n;window.calculs = { tauxDePonte, semaineDepuisDemarrage, saisitDesOeufs, suitLeFcr, ageEnSemaines, libelleAchatOiseaux };`, contexte);
+    const { tauxDePonte, semaineDepuisDemarrage, saisitDesOeufs, suitLeFcr, ageEnSemaines, libelleAchatOiseaux } = contexte.window.calculs;
+
+    test("achat des oiseaux : poussins avant 8 semaines, poulettes ensuite ; sans âge, selon la spéculation", () => {
+        expect([0, 7, 8, 18].map((a) => libelleAchatOiseaux('PONTE', a))).toEqual(['Poussins', 'Poussins', 'Poulettes', 'Poulettes']);
+        expect(libelleAchatOiseaux('PONTE', null)).toBe('Poussins ou poulettes');
+        expect(libelleAchatOiseaux('REPRO_CHAIR', undefined)).toBe('Poussins ou poulettes');
+        expect(['CHAIR', 'POULETTE', null].map((s) => libelleAchatOiseaux(s, null))).toEqual(['Poussins', 'Poussins', 'Poussins']);
+    });
 
     test("âge : arrivée + semaines écoulées, null si non indiqué (0 est un âge valide)", () => {
         expect(ageEnSemaines(18, '2026-12-01', '2026-12-01')).toBe(18);

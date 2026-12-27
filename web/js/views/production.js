@@ -255,7 +255,7 @@ function uniteLot(l) {
 }
 
 function lotDataAttr(l) {
-  return JSON.stringify({ id: l.id, code_lot: l.code_lot, secteur_nom: l.secteur_nom, statut: l.statut, speculation: l.speculation, effectif: l.quantite_initiale }).replace(/'/g, '&#39;');
+  return JSON.stringify({ id: l.id, code_lot: l.code_lot, secteur_nom: l.secteur_nom, statut: l.statut, speculation: l.speculation, age_arrivee: l.age_arrivee_semaines, effectif: l.quantite_initiale }).replace(/'/g, '&#39;');
 }
 
 function renderLotsList(container, lots) {
@@ -805,9 +805,16 @@ async function updateOfflineBanner(container, rafraichir) {
 // saisis ici. Visible de l'administrateur et du comptable seulement (montants). Pour l'instant réservé aux lots Avicole, dont la
 // logique (poussins, aliment, sujets vendus) est celle du bilan.
 const CATEGORIES_COUT_LOT = ['Poussins', 'Vétérinaire', "Main d'œuvre", 'Transport', 'Autre'];
+// Ce que l'éleveur a acheté pour ce lot. La catégorie ENREGISTRÉE reste « Poussins » (contrainte en base) : seul le libellé
+// affiché s'adapte. Des pondeuses achetées prêtes à pondre sont des poulettes, pas des poussins.
+const AGE_POULETTE_SEMAINES = 8;
+function libelleAchatOiseaux(speculation, ageArrivee) {
+  if (ageArrivee !== null && ageArrivee !== undefined && ageArrivee !== '') return Number(ageArrivee) >= AGE_POULETTE_SEMAINES ? 'Poulettes' : 'Poussins';
+  return ['PONTE', 'REPRO_CHAIR', 'REPRO_PONTE'].includes(speculation) ? 'Poussins ou poulettes' : 'Poussins';
+}
+const libelleCategorie = (categorie, achat) => (categorie === 'Poussins' ? achat : categorie);
 const MANQUES_LIBELLES = {
   prix_aliment: "le prix du kg d'aliment",
-  poussins: "le coût d'achat des poussins",
   ventes: "aucune vente rattachée à ce lot (choisissez le lot sur la ligne de commande)",
 };
 
@@ -821,6 +828,9 @@ async function chargerBilanLot(panel, lot) {
   const zone = panel.querySelector('#bilan-lot');
   if (!zone || lot.secteur_nom !== 'Avicole' || !['admin', 'comptable'].includes(role)) return;
 
+  const achat = libelleAchatOiseaux(lot.speculation, lot.age_arrivee);
+  const libelleManque = (m) => (m === 'poussins' ? `le coût d'achat des ${achat.toLowerCase()}` : MANQUES_LIBELLES[m]);
+
   async function afficher() {
     let b;
     try {
@@ -832,7 +842,7 @@ async function chargerBilanLot(panel, lot) {
     const lignesCouts = b.couts.lignes
       .map(
         (c) => `<tr>
-          <td>${esc(c.categorie)}${c.libelle ? ` — ${esc(c.libelle)}` : ''} <span class="desc">${fmtDate(c.date_cout)}</span></td>
+          <td>${esc(libelleCategorie(c.categorie, achat))}${c.libelle ? ` — ${esc(c.libelle)}` : ''} <span class="desc">${fmtDate(c.date_cout)}</span></td>
           <td class="num">${fmt(c.montant)} FCFA</td>
           <td><button class="secondary btn-supprimer-cout" data-cout="${c.id}" title="Supprimer ce coût">×</button></td>
         </tr>`
@@ -845,7 +855,7 @@ async function chargerBilanLot(panel, lot) {
         ${
           b.complet
             ? ''
-            : `<p class="desc" style="color:var(--warn)">Bilan incomplet — il manque : ${b.manques.map((m) => MANQUES_LIBELLES[m]).join(' ; ')}. La marge ci-dessous est provisoire.</p>`
+            : `<p class="desc" style="color:var(--warn)">Bilan incomplet — il manque : ${b.manques.map(libelleManque).join(' ; ')}. La marge ci-dessous est provisoire.</p>`
         }
         <table>
           <tbody>
@@ -853,7 +863,7 @@ async function chargerBilanLot(panel, lot) {
             ${ligneBilan('Aliment', b.aliment.cout, { signe: '− ', note: `${fmt(b.aliment.kg)} kg${b.aliment.prix_kg !== null ? ` × ${fmt(b.aliment.prix_kg)} FCFA/kg` : ''}` })}
             ${Object.entries(b.couts.par_categorie)
               .filter(([, v]) => v > 0)
-              .map(([cat, v]) => ligneBilan(esc(cat), v, { signe: '− ' }))
+              .map(([cat, v]) => ligneBilan(esc(libelleCategorie(cat, achat)), v, { signe: '− ' }))
               .join('')}
             <tr style="font-weight:700;border-top:2px solid var(--border)">
               <td>Marge ${b.marge_pct !== null ? `<span class="desc">(${fmt(b.marge_pct)} % des ventes${b.marge_par_sujet !== null ? ` · ${fmt(b.marge_par_sujet)} FCFA par sujet vendu` : ''})</span>` : ''}</td>
@@ -874,8 +884,8 @@ async function chargerBilanLot(panel, lot) {
             <button type="submit" class="secondary">Enregistrer le prix</button>
           </form>
           <form id="form-cout" class="form-grid" style="margin-top:10px" autocomplete="off">
-            <label>Type de coût<select name="categorie">${CATEGORIES_COUT_LOT.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>
-            <label>Précision (facultatif)<input type="text" name="libelle" maxlength="150" placeholder="ex : 2 000 poussins" /></label>
+            <label>Type de coût<select name="categorie">${CATEGORIES_COUT_LOT.map((c) => `<option value="${esc(c)}">${esc(libelleCategorie(c, achat))}</option>`).join('')}</select></label>
+            <label>Précision (facultatif)<input type="text" name="libelle" maxlength="150" placeholder="ex : 2 000 ${achat === 'Poussins ou poulettes' ? 'sujets' : achat.toLowerCase()}" /></label>
             <label>Montant (FCFA)<input type="number" name="montant" min="0" step="any" inputmode="decimal" required /></label>
             <label>Date<input type="date" name="date_cout" value="${new Date().toISOString().slice(0, 10)}" /></label>
             <button type="submit">Ajouter ce coût</button>
