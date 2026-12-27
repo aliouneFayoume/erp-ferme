@@ -26,6 +26,57 @@ const AIDE_STRUCTURE = {
 };
 const optionsListe = (labels, vide = '—') => `<option value="">${vide}</option>${Object.entries(labels).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}`;
 
+// Spéculation d'un lot avicole (clés identiques à server/src/routes/production.js).
+const SPECULATIONS_LABEL = { CHAIR: 'Poulet de chair', POULETTE: 'Poulette', PONTE: 'Pondeuse', REPRO_CHAIR: 'Reproducteurs chair', REPRO_PONTE: 'Reproducteurs ponte' };
+const estAvicole = (nom, nomParent) => nom === 'Avicole' || nomParent === 'Avicole';
+// Pas d'œufs à saisir sur un lot de chair ou de poulettes. Spéculation non précisée : on garde le champ (comportement historique).
+const saisitDesOeufs = (speculation) => speculation !== 'CHAIR' && speculation !== 'POULETTE';
+// L'indice de consommation repose sur le poids : il n'a pas de sens pour des pondeuses ou des reproducteurs.
+const suitLeFcr = (speculation) => !['PONTE', 'REPRO_CHAIR', 'REPRO_PONTE'].includes(speculation);
+
+// Semaine d'élevage depuis le démarrage du lot (ce n'est pas l'âge des oiseaux s'ils sont arrivés déjà âgés).
+function semaineDepuisDemarrage(dateDemarrage, aujourdhui = new Date().toISOString().slice(0, 10)) {
+  const jours = Math.floor((new Date(aujourdhui) - new Date(String(dateDemarrage).slice(0, 10))) / 86400000);
+  return Number.isFinite(jours) && jours >= 0 ? Math.floor(jours / 7) + 1 : null;
+}
+
+// Âge des oiseaux aujourd'hui, en semaines révolues : âge à l'arrivée + semaines écoulées. null si l'âge n'a pas été indiqué.
+function ageEnSemaines(ageArrivee, dateDemarrage, aujourdhui) {
+  if (ageArrivee === null || ageArrivee === undefined || ageArrivee === '') return null;
+  const semaine = semaineDepuisDemarrage(dateDemarrage, aujourdhui);
+  return semaine === null ? null : Number(ageArrivee) + semaine - 1;
+}
+const texteAge = (semaines) => (semaines === 0 ? "moins d'une semaine" : `${semaines} semaine${semaines > 1 ? 's' : ''}`);
+
+// L'âge quand il est connu, sinon la semaine comptée depuis le démarrage du lot (sans la confondre avec un âge).
+function kpiAge(l) {
+  const age = ageEnSemaines(l.age_arrivee_semaines, l.date_demarrage);
+  if (age !== null) return `<div class="kpi"><span>Âge</span><b>${texteAge(age)}</b></div>`;
+  const semaine = semaineDepuisDemarrage(l.date_demarrage);
+  return semaine ? `<div class="kpi"><span>Depuis le démarrage</span><b>semaine ${semaine}</b></div>` : '';
+}
+
+// Taux de ponte (%) = œufs d'une journée ÷ effectif actuel. Les saisies d'un même jour sont additionnées ; la moyenne porte
+// sur les 7 derniers jours où des œufs ont été saisis. Renvoie null sans donnée.
+function tauxDePonte(releves, effectif) {
+  if (!(Number(effectif) > 0)) return null;
+  const parJour = {};
+  releves.forEach((r) => {
+    if (r.oeufs_collectes === null || r.oeufs_collectes === undefined) return;
+    const jour = String(r.date_releve).slice(0, 10);
+    parJour[jour] = (parJour[jour] || 0) + Number(r.oeufs_collectes);
+  });
+  const jours = Object.keys(parJour).sort().reverse().slice(0, 7);
+  if (!jours.length) return null;
+  const taux = (oeufs) => Math.round((oeufs / Number(effectif)) * 1000) / 10;
+  return {
+    dernier: taux(parJour[jours[0]]),
+    date: jours[0],
+    moyenne: taux(jours.reduce((s, j) => s + parJour[j], 0) / jours.length),
+    nbJours: jours.length,
+  };
+}
+
 function quantiteLabel(secteurNom) {
   return `Quantité initiale (nombre de ${SECTEUR_UNITE[secteurNom] || 'unités'})`;
 }
@@ -74,10 +125,16 @@ window.Views.production = {
               ${secteursAutorises
                 .map((s) => {
                   const parent = secteurs.find((p) => p.id === s.parent_secteur_id);
-                  return `<option value="${s.id}" data-nom="${s.nom}" data-piscicole="${estPiscicole(s.nom, parent?.nom) ? '1' : ''}" data-ostreiculture="${s.nom === SECTEUR_OSTREICULTURE ? '1' : ''}">${s.nom}</option>`;
+                  return `<option value="${s.id}" data-nom="${s.nom}" data-piscicole="${estPiscicole(s.nom, parent?.nom) ? '1' : ''}" data-avicole="${estAvicole(s.nom, parent?.nom) ? '1' : ''}" data-ostreiculture="${s.nom === SECTEUR_OSTREICULTURE ? '1' : ''}">${s.nom}</option>`;
                 })
                 .join('')}
             </select>
+          </label>
+          <label id="champ-speculation" class="${secteursAutorises[0] && estAvicole(secteursAutorises[0].nom, secteurs.find((p) => p.id === secteursAutorises[0].parent_secteur_id)?.nom) ? '' : 'hidden'}">Spéculation
+            <select name="speculation">${optionsListe(SPECULATIONS_LABEL, 'Non précisée')}</select>
+          </label>
+          <label id="champ-age" class="${secteursAutorises[0] && estAvicole(secteursAutorises[0].nom, secteurs.find((p) => p.id === secteursAutorises[0].parent_secteur_id)?.nom) ? '' : 'hidden'}">Âge à l'arrivée (semaines, facultatif)
+            <input type="number" name="age_arrivee_semaines" min="0" max="150" step="1" placeholder="ex: 0 pour des poussins d'un jour" />
           </label>
           <label>Code du lot
             <input type="text" name="code_lot" placeholder="ex: AVI-2026-07" required />
@@ -136,6 +193,8 @@ window.Views.production = {
       container.querySelector('#champ-culture').classList.toggle('hidden', nom !== 'Maraîcher');
       container.querySelector('#champ-duree').classList.toggle('hidden', nom !== 'Maraîcher');
       const optionChoisie = e.target.selectedOptions[0];
+      container.querySelector('#champ-speculation').classList.toggle('hidden', !optionChoisie?.dataset.avicole);
+      container.querySelector('#champ-age').classList.toggle('hidden', !optionChoisie?.dataset.avicole);
       container.querySelector('#champ-espece').classList.toggle('hidden', !optionChoisie?.dataset.piscicole && !optionChoisie?.dataset.ostreiculture);
       ['#champ-site', '#champ-structure', '#champ-origine'].forEach((id) => container.querySelector(id).classList.toggle('hidden', !optionChoisie?.dataset.ostreiculture));
       const champEspece = container.querySelector('#champ-espece input[name="espece"]');
@@ -161,6 +220,8 @@ window.Views.production = {
           site: fd.get('site') || null,
           type_structure: fd.get('type_structure') || null,
           origine_lot: fd.get('origine_lot') || null,
+          speculation: fd.get('speculation') || null,
+          age_arrivee_semaines: fd.get('age_arrivee_semaines') || null,
         });
         showToast('Lot créé avec succès.', 'success');
         window.Views.production.render(container);
@@ -194,7 +255,7 @@ function uniteLot(l) {
 }
 
 function lotDataAttr(l) {
-  return JSON.stringify({ id: l.id, code_lot: l.code_lot, secteur_nom: l.secteur_nom, statut: l.statut }).replace(/'/g, '&#39;');
+  return JSON.stringify({ id: l.id, code_lot: l.code_lot, secteur_nom: l.secteur_nom, statut: l.statut, speculation: l.speculation, effectif: l.quantite_initiale }).replace(/'/g, '&#39;');
 }
 
 function renderLotsList(container, lots) {
@@ -226,6 +287,8 @@ function renderLotsList(container, lots) {
           <div class="meta">Démarré le ${fmtDate(l.date_demarrage)} · ${LOT_STATUT_LABEL[l.statut] || esc(l.statut)}</div>
           <div class="kpi kpi-grand"><span>${l.secteur_nom === 'Maraîcher' ? 'Nombre de plants' : 'Effectif actuel'}</span><b>${fmt(l.quantite_initiale)}${uniteLot(l) ? `<span class="unit">${uniteLot(l)}</span>` : ''}</b></div>
           ${estPiscicole(l.secteur_nom, l.secteur_parent_nom) && Number(l.quantite_initiale) === 0 ? '<div class="kpi"><span>État</span><b><span class="badge muted">Bassin vide</span></b></div>' : ''}
+          ${l.speculation ? `<div class="kpi"><span>Spéculation</span><b>${esc(SPECULATIONS_LABEL[l.speculation] || l.speculation)}</b></div>` : ''}
+          ${estAvicole(l.secteur_nom, l.secteur_parent_nom) ? kpiAge(l) : ''}
           ${l.espece ? `<div class="kpi"><span>Espèce</span><b>${esc(l.espece)}</b></div>` : ''}
           ${l.site ? `<div class="kpi"><span>Site</span><b>${esc(l.site)}</b></div>` : ''}
           ${l.type_structure ? `<div class="kpi"><span>Structure</span><b>${esc(TYPES_STRUCTURE_LABEL[l.type_structure] || l.type_structure)}</b></div>` : ''}
@@ -236,7 +299,7 @@ function renderLotsList(container, lots) {
           <button class="secondary btn-historique-lot" style="margin-top:6px;width:100%" data-lot='${lotDataAttr(l)}'>
             Historique des saisies
           </button>
-          <button class="secondary btn-modifier-lot" style="margin-top:6px;width:100%" data-lot-id="${l.id}" data-quantite="${l.quantite_initiale}" data-date="${l.date_demarrage ? String(l.date_demarrage).slice(0, 10) : ''}" data-espece="${esc(l.espece || '')}" data-piscicole="${estPiscicole(l.secteur_nom, l.secteur_parent_nom) ? '1' : ''}">
+          <button class="secondary btn-modifier-lot" style="margin-top:6px;width:100%" data-lot-id="${l.id}" data-quantite="${l.quantite_initiale}" data-date="${l.date_demarrage ? String(l.date_demarrage).slice(0, 10) : ''}" data-espece="${esc(l.espece || '')}" data-piscicole="${estPiscicole(l.secteur_nom, l.secteur_parent_nom) ? '1' : ''}" data-avicole="${estAvicole(l.secteur_nom, l.secteur_parent_nom) ? '1' : ''}" data-speculation="${esc(l.speculation || '')}" data-age="${l.age_arrivee_semaines ?? ''}">
             Modifier
           </button>
           ${
@@ -309,6 +372,16 @@ function renderLotsList(container, lots) {
       ];
       // Bassin piscicole : l'espèce actuellement dedans (vide = bassin vide ou espèce inconnue).
       if (btn.dataset.piscicole) champs.push({ name: 'espece', label: 'Espèce dans ce bassin (vide = aucune)', type: 'text', value: btn.dataset.espece });
+      if (btn.dataset.avicole) {
+        champs.push({
+          name: 'speculation',
+          label: 'Spéculation',
+          type: 'select',
+          value: btn.dataset.speculation,
+          options: [{ value: '', label: 'Non précisée' }, ...Object.entries(SPECULATIONS_LABEL).map(([value, label]) => ({ value, label }))],
+        });
+        champs.push({ name: 'age_arrivee_semaines', label: "Âge à l'arrivée (semaines, vide = non précisé)", type: 'number', value: btn.dataset.age });
+      }
       const values = await Modal.open('Modifier le lot', champs);
       if (!values) return;
       try {
@@ -473,21 +546,33 @@ async function openRelevePanel(container, lot, options = {}) {
         <label>Intrants utilisés<input type="text" name="intrants_utilises" placeholder="ex: NPK 20kg" /></label>
         ${numberStepperHTML('Récolte du jour (kg)', 'quantite_recoltee_kg', { step: 0.5, min: 0 })}
       `
-      : lot.secteur_nom === 'Avicole'
+      : lot.secteur_nom === 'Avicole' && saisitDesOeufs(lot.speculation)
       ? `${numberStepperHTML('Œufs collectés (jour)', 'oeufs_collectes', { step: 1, min: 0, entier: true })}`
       : '';
 
+  const ponte = lot.speculation === 'PONTE' ? tauxDePonte(releves, lot.effectif) : null;
+
   panel.innerHTML = `
     <div class="panel-row">
-      <h2>${esc(lot.code_lot)} — ${esc(lot.secteur_nom)}</h2>
+      <h2>${esc(lot.code_lot)} — ${esc(lot.secteur_nom)}${lot.speculation ? ` · ${esc(SPECULATIONS_LABEL[lot.speculation] || lot.speculation)}` : ''}</h2>
       <button class="secondary" id="close-releve">Fermer</button>
     </div>
 
     ${estOstrei && synthese ? blocSyntheseOstreicole(synthese) : ''}
     ${
+      ponte
+        ? `<div class="pill-row">
+            <span class="pill">Taux de ponte : <b>${fmt(ponte.dernier)} %</b> (le ${fmtDate(ponte.date)})</span>
+            <span class="pill">Moyenne sur ${ponte.nbJours} jour(s) saisi(s) : ${fmt(ponte.moyenne)} %</span>
+            <span class="pill">Calculé sur l'effectif actuel</span>
+          </div>`
+        : ''
+    }
+
+    ${
       fcr
         ? `<div class="pill-row">
-            <span class="pill">FCR (indice de consommation) : <b>${fcr.fcr ?? 'N/A'}</b></span>
+            ${suitLeFcr(lot.speculation) ? `<span class="pill">FCR (indice de consommation) : <b>${fcr.fcr ?? 'N/A'}</b></span>` : ''}
             <span class="pill">Aliment cumulé : ${fmt(fcr.total_aliment_kg)} kg</span>
             <span class="pill">Poids moyen : ${fmt(fcr.poids_moyen_g)} g</span>
           </div>`

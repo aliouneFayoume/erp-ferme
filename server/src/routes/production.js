@@ -47,6 +47,28 @@ function normaliserEspece(valeur) {
     return texte.length > ESPECE_MAX ? false : texte;
 }
 
+// Spéculation d'un lot avicole (migration-47). Renvoie null (vide/absente), la valeur reconnue, ou false si inconnue.
+const SPECULATIONS = ['CHAIR', 'POULETTE', 'PONTE', 'REPRO_CHAIR', 'REPRO_PONTE'];
+function normaliserSpeculation(valeur) {
+    if (valeur === undefined || valeur === null || valeur === '') return null;
+    return SPECULATIONS.includes(valeur) ? valeur : false;
+}
+// Âge des oiseaux à l'arrivée, en semaines. Renvoie null (vide/absent), un entier de 0 à 150, ou false.
+function normaliserAge(valeur) {
+    if (valeur === undefined || valeur === null || String(valeur).trim() === '') return null;
+    const age = Number(valeur);
+    return Number.isInteger(age) && age >= 0 && age <= 150 ? age : false;
+}
+const MESSAGE_AGE = "L'âge à l'arrivée doit être un nombre entier de semaines, de 0 à 150.";
+// Une spéculation n'a de sens que sur un secteur avicole (le secteur « Avicole » ou un de ses sous-secteurs).
+async function estSecteurAvicole(db, secteurId, tenantId) {
+    const r = await db.query(
+        `SELECT s.nom, p.nom AS parent FROM secteurs s LEFT JOIN secteurs p ON p.id = s.parent_secteur_id WHERE s.id = $1 AND s.tenant_id = $2`,
+        [secteurId, tenantId]
+    );
+    return r.rows.length > 0 && (r.rows[0].nom === 'Avicole' || r.rows[0].parent === 'Avicole');
+}
+
 module.exports = function productionRoutes(pool) {
     const router = express.Router();
 
@@ -130,6 +152,10 @@ module.exports = function productionRoutes(pool) {
         }
         const espece = normaliserEspece(req.body.espece);
         if (espece === false) return res.status(400).json({ erreur: `L'espèce ne peut pas dépasser ${ESPECE_MAX} caractères.` });
+        const speculation = normaliserSpeculation(req.body.speculation);
+        if (speculation === false) return res.status(400).json({ erreur: 'Spéculation inconnue.' });
+        const age = normaliserAge(req.body.age_arrivee_semaines);
+        if (age === false) return res.status(400).json({ erreur: MESSAGE_AGE });
         try {
             if (req.offre === 'ESSAI' && (await lotSuiviEssai(req.db, req.user.tenant_id)) !== null) {
                 return res.status(402).json({
@@ -140,14 +166,16 @@ module.exports = function productionRoutes(pool) {
             const secteurRes = await req.db.query(`SELECT id FROM secteurs WHERE id = $1 AND tenant_id = $2`, [secteur_id, req.user.tenant_id]);
             if (secteurRes.rows.length === 0) return res.status(400).json({ erreur: 'Secteur invalide.' });
             const result = await req.db.query(
-                `INSERT INTO lots_production (tenant_id, secteur_id, code_lot, quantite_initiale, date_demarrage, statut, culture, duree_maturite_jours, espece, cree_par, site, type_structure, origine_lot)
-                 VALUES ($1, $2, $3, $4, $5, 'EN_COURS', $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+                `INSERT INTO lots_production (tenant_id, secteur_id, code_lot, quantite_initiale, date_demarrage, statut, culture, duree_maturite_jours, espece, cree_par, site, type_structure, origine_lot, speculation, age_arrivee_semaines)
+                 VALUES ($1, $2, $3, $4, $5, 'EN_COURS', $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
                 [
                     req.user.tenant_id, secteur_id, code_lot, quantite_initiale, date_demarrage, culture || null, duree_maturite_jours || null, espece, req.user.id,
                     // Ostréiculture (migration-41) : facultatifs, ignorés s'ils sont hors liste.
                     String(req.body.site || '').trim().slice(0, 100) || null,
                     ostreiculture.dansListeOuNull(req.body.type_structure, ostreiculture.TYPES_STRUCTURE),
                     ostreiculture.dansListeOuNull(req.body.origine_lot, ostreiculture.ORIGINES_LOT),
+                    speculation && (await estSecteurAvicole(req.db, secteur_id, req.user.tenant_id)) ? speculation : null,
+                    age !== null && (await estSecteurAvicole(req.db, secteur_id, req.user.tenant_id)) ? age : null,
                 ]
             );
             await logAudit(req.db, { req, table: 'lots_production', rowId: result.rows[0].id, action: 'CREATE', userId: req.user.id, tenantId: req.user.tenant_id, details: req.body });
@@ -171,20 +199,35 @@ module.exports = function productionRoutes(pool) {
         const especeFournie = req.body.espece !== undefined;
         const espece = normaliserEspece(req.body.espece);
         if (espece === false) return res.status(400).json({ erreur: `L'espèce ne peut pas dépasser ${ESPECE_MAX} caractères.` });
+        // Même règle que l'espèce : absente = inchangée, chaîne vide = effacée.
+        const speculationFournie = req.body.speculation !== undefined;
+        const speculation = normaliserSpeculation(req.body.speculation);
+        if (speculation === false) return res.status(400).json({ erreur: 'Spéculation inconnue.' });
+        const ageFourni = req.body.age_arrivee_semaines !== undefined;
+        const age = normaliserAge(req.body.age_arrivee_semaines);
+        if (age === false) return res.status(400).json({ erreur: MESSAGE_AGE });
         if (!(await verifierAccesLot(req.db, req.params.id, req.user))) {
             return res.status(403).json({ erreur: 'Ce lot ne relève pas de votre secteur.' });
         }
         try {
+            if (speculation || age !== null) {
+                const lot = await req.db.query(`SELECT secteur_id FROM lots_production WHERE id = $1 AND tenant_id = $2`, [req.params.id, req.user.tenant_id]);
+                if (!(await estSecteurAvicole(req.db, lot.rows[0]?.secteur_id, req.user.tenant_id))) {
+                    return res.status(400).json({ erreur: 'La spéculation et l\'âge à l\'arrivée ne concernent que les lots avicoles.' });
+                }
+            }
             const result = await req.db.query(
                 `UPDATE lots_production SET
                     quantite_initiale = COALESCE($1, quantite_initiale),
                     date_demarrage = COALESCE($2, date_demarrage),
-                    espece = CASE WHEN $3::boolean THEN $4::varchar ELSE espece END
+                    espece = CASE WHEN $3::boolean THEN $4::varchar ELSE espece END,
+                    speculation = CASE WHEN $7::boolean THEN $8::varchar ELSE speculation END,
+                    age_arrivee_semaines = CASE WHEN $9::boolean THEN $10::int ELSE age_arrivee_semaines END
                  WHERE id = $5 AND tenant_id = $6 AND deleted_at IS NULL RETURNING *`,
-                [quantite_initiale ?? null, date_demarrage || null, especeFournie, espece, req.params.id, req.user.tenant_id]
+                [quantite_initiale ?? null, date_demarrage || null, especeFournie, espece, req.params.id, req.user.tenant_id, speculationFournie, speculation, ageFourni, age]
             );
             if (result.rows.length === 0) return res.status(404).json({ erreur: 'Lot introuvable.' });
-            await logAudit(req.db, { req, table: 'lots_production', rowId: req.params.id, action: 'UPDATE', userId: req.user.id, tenantId: req.user.tenant_id, details: { quantite_initiale, date_demarrage, ...(especeFournie ? { espece } : {}) } });
+            await logAudit(req.db, { req, table: 'lots_production', rowId: req.params.id, action: 'UPDATE', userId: req.user.id, tenantId: req.user.tenant_id, details: { quantite_initiale, date_demarrage, ...(especeFournie ? { espece } : {}), ...(speculationFournie ? { speculation } : {}), ...(ageFourni ? { age_arrivee_semaines: age } : {}) } });
             res.json(result.rows[0]);
         } catch (err) {
             console.error(err);

@@ -251,6 +251,8 @@ CREATE TABLE lots_production (
     site VARCHAR(100), -- Ostréiculture : zone, bolong ou lagune (migration-41)
     type_structure VARCHAR(20), -- Ostréiculture : GUIRLANDE, POCHE, TABLE, LIGNE, COLLECTEUR, AUTRE
     origine_lot VARCHAR(20), -- Ostréiculture : CAPTAGE, ACHAT, CUEILLETTE
+    speculation VARCHAR(20) CHECK (speculation IS NULL OR speculation IN ('CHAIR', 'POULETTE', 'PONTE', 'REPRO_CHAIR', 'REPRO_PONTE')), -- Avicole (migration-47) ; NULL = non précisée
+    age_arrivee_semaines INT CHECK (age_arrivee_semaines IS NULL OR (age_arrivee_semaines >= 0 AND age_arrivee_semaines <= 150)), -- Avicole (migration-47) : âge des oiseaux à l'arrivée
     cree_par INT REFERENCES utilisateurs(id),
     deleted_at TIMESTAMP,
     UNIQUE (tenant_id, code_lot)
