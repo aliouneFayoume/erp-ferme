@@ -18,6 +18,11 @@ window.Views.commandes = {
       <div class="panel">
         <h2>Nouvelle commande</h2>
         <p class="desc">La grille tarifaire à 3 niveaux (standard / restaurant / grossiste) est appliquée automatiquement selon le client. Le stock est réservé dans le bon pool. Un encours B2B au-delà de la limite de crédit bloque la commande.</p>
+        ${
+          !produits.length || !clients.length
+            ? `<p class="desc" style="color:var(--warn)">Pour créer une commande, ajoutez d'abord ${[!produits.length && 'un produit (Catalogue & Stock)', !clients.length && 'un client (Clients)'].filter(Boolean).join(' et ')}.</p>`
+            : ''
+        }
         <label>Client
           <select id="select-client">
             ${clients
@@ -29,10 +34,10 @@ window.Views.commandes = {
           </select>
         </label>
         <div class="lignes-builder" id="lignes-builder" style="margin-top:14px"></div>
-        <button type="button" class="secondary" id="btn-add-ligne">+ Ajouter un produit</button>
+        <button type="button" class="secondary" id="btn-add-ligne" ${produits.length ? '' : 'disabled'}>+ Ajouter un produit</button>
         <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center">
           <div>Total estimé : <b id="total-estime">0 FCFA</b></div>
-          <button type="button" id="btn-create-commande">Créer la commande</button>
+          <button type="button" id="btn-create-commande" ${produits.length && clients.length ? '' : 'disabled'}>Créer la commande</button>
         </div>
       </div>
 
@@ -103,6 +108,7 @@ window.Views.commandes = {
       let total = 0;
       builder.querySelectorAll('.ligne-row').forEach((row) => {
         const opt = row.querySelector('.ligne-produit').selectedOptions[0];
+        if (!opt) return;
         const qte = Number(row.querySelector('.ligne-qte').value || 0);
         total += prixPourClient(opt, client) * qte;
       });
@@ -111,7 +117,8 @@ window.Views.commandes = {
 
     container.querySelector('#select-client').addEventListener('change', updateTotal);
     container.querySelector('#btn-add-ligne').addEventListener('click', addLigneRow);
-    addLigneRow();
+    // Sans produit (ferme neuve), une ligne n'aurait rien à proposer.
+    if (produits.length) addLigneRow();
 
     container.querySelector('#btn-create-commande').addEventListener('click', async () => {
       const client_id = Number(container.querySelector('#select-client').value);

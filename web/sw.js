@@ -1,6 +1,7 @@
 // Service worker : cache l'app shell pour un fonctionnement installable et hors-ligne
 // (terrain PWA offline-first, cahier des charges §4). Les appels /api/* ne sont jamais
 // mis en cache : ils doivent toujours refléter l'état réel du serveur.
+// v34 : écran Commandes utilisable sans aucun produit ni client (ferme neuve).
 // v33 : bilan d'un lot avicole — « Poulettes » au lieu de « Poussins » selon l'âge à l'arrivée.
 // v32 : lots avicoles — spéculation (chair, poulette, ponte, reproducteurs), âge des oiseaux et taux de ponte.
 // v31 : tableau de bord — la courbe de chiffre d'affaires est masquée tant qu'il n'y a aucune vente réelle sur 14 jours.
@@ -15,7 +16,7 @@
 // une seule entrée à tenir à jour au lieu d'une par vue (un ancien drift avait laissé paie.js hors
 // de cette liste alors qu'index.html le chargeait déjà). Incrémenté pour que les clients déjà
 // installés purgent l'ancien cache plutôt que de continuer à réclamer les anciens chemins par-vue.
-const CACHE_NAME = 'erp-ferme-shell-v33';
+const CACHE_NAME = 'erp-ferme-shell-v34';
 
 const APP_SHELL = [
   '/',
